@@ -569,7 +569,13 @@ export interface DcdrRuntimeClientConfig {
    */
   telemetryUrl?: string;
 
-  /** Customer-mode auth: backend-issued DcdrSessionToken. */
+  /**
+   * Customer-mode auth: backend-issued DcdrSessionToken.
+   *
+   * A control plane running a tenant's intents for it (AI QC judge, dataset runs, intent tests) passes a
+   * tenant delegation token here (`mintDcdrTenantDelegationToken`, v3.30.0) and no `apiToken` or
+   * `sessionBypassToken`: the call is then the tenant's own traffic.
+   */
   bearerToken?: string;
 
   /** Internal-mode auth: runtime API token (dev/ops/backplane). */
@@ -789,7 +795,19 @@ export function isDcdrRuntimeError(value: unknown): value is DcdrRuntimeError {
  *
  * const ver = await client.version();
  * ```
+ * * @example
+ * ```ts
+ * // Control plane running a tenant's intent for it (tenant delegation, v3.30.0): bearer only, never
+ * // apiToken / sessionBypassToken, so the runtime resolves the tenant's registry and implementations.
+ * const token = mintDcdrTenantDelegationToken(hmacDeps, customerKeyring, {
+ *   delegationId, cid: tenantId, purpose: DcdrTenantDelegationPurpose.AI_QC_JUDGE,
+ *   intents: ["AI_OUTPUT_QC_JUDGE"], ttlMs: 5 * 60_000,
+ * });
+ * const client = new DcdrRuntimeClient({ baseUrl: runtimeUrl, bearerToken: token });
+ * const res = await client.executeIntent("AI_OUTPUT_QC_JUDGE", { vars, routing: { forceImplementationId } });
+ * ```
  *
+
  * @public
  */
 export class DcdrRuntimeClient {

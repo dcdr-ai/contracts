@@ -78,6 +78,14 @@ export enum CapabilityKey {
    * alias), and gateway execution logs carry `compatibleAlias`. A runtime without it uses only its env configuration.
    */
   AI_GATEWAY_OPENAI_COMPATIBLE_BINDINGS = "AI_GATEWAY_OPENAI_COMPATIBLE_BINDINGS",
+
+  /**
+   * Tenant delegation sessions (3.30.0): a customer-keyring session with `aid` `delegated_<PURPOSE>` and a UUID
+   * `id` is accepted on `/api/execution` run, stream, dry-run and eval, checked live against
+   * `GET /api/dcdr/tenants_delegations/:delegationId/grant`, and its executions carry `ExecutionReport.delegation`.
+   * A control plane must not send delegated calls to a runtime that does not announce it.
+   */
+  TENANT_DELEGATION_SESSIONS = "TENANT_DELEGATION_SESSIONS",
 }
 
 /** Header a runtime sends on its calls to the control plane: comma-separated `CapabilityKey` values (3.14.0). */

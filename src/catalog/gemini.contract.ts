@@ -20,6 +20,8 @@ const GEMINI_PRICING_UPDATED_AT_20261027 = Date.UTC(2026, 9, 27);
 const GEMINI_PRICING_UPDATED_AT_20261111 = Date.UTC(2026, 10, 11);
 /** 2026-11-27 wave: gemini-4-hydrogen/neon priced, gemini-embedding-001 row found, every priced entry re-checked. */
 const GEMINI_PRICING_UPDATED_AT_20261127 = Date.UTC(2026, 10, 27);
+/** 2026-11-30 check: gemini-4-carbon/argon move to the rate the page publishes from 2026-12-01. */
+const GEMINI_PRICING_UPDATED_AT_20261130 = Date.UTC(2026, 10, 30);
 
 /** Agent models (Deep Research, Antigravity): no per-model row; inference is billed at the underlying model's list rates. */
 const GEMINI_AGENT_UNPRICED_REASON =
@@ -311,11 +313,11 @@ export function buildGeminiProviderModelDefinitions(
       tokenUsageCovered: true,
       maxOutputTokens: 32768,
       pricing: pricingGemini({
-        input: 2.0,
-        cachedInput: 0.1,
-        output: 10.0,
-        updatedAt: GEMINI_PRICING_UPDATED_AT_20261111,
-        notes: "Promotional standard rate published through 2026-11-30 (2.00 in / 0.10 cached / 10.00 out, thinking included; implicit caching only; no long-context tier). Scheduled increase: from 2026-12-01 the published rate is 4.00 in / 0.20 cached / 20.00 out. The catalog has no effective-date field, so this entry carries today's rate and must be updated on 2026-12-01.",
+        input: 4.0,
+        cachedInput: 0.2,
+        output: 20.0,
+        updatedAt: GEMINI_PRICING_UPDATED_AT_20261130,
+        notes: "Standard rate from 2026-12-01: 4.00 in / 0.20 cached / 20.00 out, thinking included; implicit caching only; no long-context tier (verified on the pricing page 2026-11-30). Through 2026-11-30 the published rate was 2.00 in / 0.10 cached / 10.00 out.",
       }),
       runtimeSupport: {
         status: args.catalogEnums.runtimeSupportStatus.SUPPORTED,
@@ -366,11 +368,11 @@ export function buildGeminiProviderModelDefinitions(
       tokenUsageCovered: true,
       maxOutputTokens: 32768,
       pricing: pricingGemini({
-        input: 2.0,
-        cachedInput: 0.1,
-        output: 10.0,
-        updatedAt: GEMINI_PRICING_UPDATED_AT_20261111,
-        notes: "Promotional standard rate published through 2026-11-30 (2.00 in / 0.10 cached / 10.00 out, thinking included; implicit caching only; no long-context tier); re-verified 2026-11-11. Scheduled increase: from 2026-12-01 the published rate is 4.00 in / 0.20 cached / 20.00 out. The catalog has no effective-date field, so this entry carries today's rate and must be updated on 2026-12-01.",
+        input: 4.0,
+        cachedInput: 0.2,
+        output: 20.0,
+        updatedAt: GEMINI_PRICING_UPDATED_AT_20261130,
+        notes: "Standard rate from 2026-12-01: 4.00 in / 0.20 cached / 20.00 out, thinking included; implicit caching only; no long-context tier (verified on the pricing page 2026-11-30). Through 2026-11-30 the published rate was 2.00 in / 0.10 cached / 10.00 out.",
       }),
       runtimeSupport: {
         status: args.catalogEnums.runtimeSupportStatus.SUPPORTED,

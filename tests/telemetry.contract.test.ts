@@ -134,6 +134,7 @@ describe("telemetry.contract wire values", () => {
     expect(Object.values(TelemetryServiceStatus)).toEqual(["DISCOVERED", "PENDING", "ACKNOWLEDGED", "BLOCKED"]);
     expect(Object.values(TelemetryFindingCode)).toEqual([
       "PROVIDER_NOT_ALLOWED", "MODEL_NOT_ALLOWED", "MODEL_RETIRED", "CONTENT_RECEIVED", "UNKNOWN_SERVICE",
+      "PROVIDER_LIMIT_EXCEEDED", "MODEL_LIMIT_EXCEEDED",
     ]);
     expect(Object.values(TelemetryContentField)).toEqual(["input", "output", "system"]);
   });

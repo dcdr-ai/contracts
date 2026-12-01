@@ -4,6 +4,23 @@ This changelog is automatically generated from the runtime release process.
 Entries show the changes introduced in each published build.
 Labels indicate the affected area: <kbd>RUNTIME</kbd> or <kbd>CONTRACTS</kbd>.
 
+## [20261201.1] — 11:40UTC
+
+<!--
+sourceCommit: 31a880fa94f08cf95ae647730195070fe06bb607
+queuedAtUtc: 
+previousMirroredBuild: 20261128.1 (2026-11-28)
+contractsSubmodule: 424aa4ae50ac..746c83b86eb1
+-->
+
+### Added
+- <kbd>CONTRACTS</kbd> **`@dcdr/contracts` 3.30.0 - tenant delegation sessions.** The platform can run a workspace's own intents for it - AI quality judging with the workspace's implementation, dataset runs, intent tests from the UI - as that workspace's traffic, under a short-lived, purpose-bound delegation instead of internal credentials. New session helpers to mint and recognise a delegation (`mintDcdrTenantDelegationToken`, `isDcdrTenantDelegationAid`, `DcdrTenantDelegationPurpose`), the shape of its status check, stable refusal codes, `ExecutionReport.delegation` and the same on execution logs, and the capability key `TENANT_DELEGATION_SESSIONS`. Additive.
+- <kbd>RUNTIME</kbd> **Work the platform runs on a workspace's intents counts as that workspace's traffic.** AI quality judging, dataset runs and intent tests (run, stream, dry run and eval) started from DCDR now reach the runtime under a tenant delegation: they use the workspace's registry and implementations (so judging with a specific implementation of the workspace works), count toward its plan's quotas and limits, are always logged, and are tagged with their source on the execution report and log. Each call is verified with DCDR before it runs and refused when the delegation no longer stands. The runtime announces `TENANT_DELEGATION_SESSIONS`.
+- <kbd>CONTRACTS</kbd> **`@dcdr/contracts` 3.29.0 - telemetry findings for Provider Limits, Gemini 4 prices.** Two new telemetry findings, `PROVIDER_LIMIT_EXCEEDED` and `MODEL_LIMIT_EXCEEDED`, record that an app's reported calls to a provider or model went over the workspace's Provider Limit for the period; telemetry reports them and never blocks a call. `gemini-4-carbon` and `gemini-4-argon` are priced at Google's rate from 2026-12-01 (4.00 input / 0.20 cached / 20.00 output per 1M tokens). The AI Gateway error table documents `502 tenant_registry_unavailable`.
+### Fixed
+- <kbd>RUNTIME</kbd> **Release builds no longer time out right after pushing the image.** The runtime and workflow runner image build jobs had a 10-minute limit; a release that tests, builds, pushes and publishes contracts takes about that long, so a build could be marked failed after every step had succeeded, skipping the workflow runner image and the deploys. The limit is now 20 minutes.
+- <kbd>RUNTIME</kbd> **AI Gateway calls no longer fail with `credential_not_found` right after a runtime restart.** Until the workspace had made a call through the intent API, gateway calls could be refused with `403 credential_not_found` although the token and its credential binding were valid; the same happened to a workspace that had been idle for a while. The gateway now loads the workspace configuration itself before reading the credential, keeps it fresh like the intent API does (so a rotated credential is picked up), and answers `502 tenant_registry_unavailable` when the configuration cannot be loaded, instead of a misleading credential error. Concurrent first calls for one workspace share a single configuration load.
+
 ## [20261128.1] — 01:43UTC
 
 <!--

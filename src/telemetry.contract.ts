@@ -151,6 +151,16 @@ export enum TelemetryFindingCode {
   CONTENT_RECEIVED = "CONTENT_RECEIVED",
   /** No `service.name`, or the SDK default `unknown_service[:*]`. */
   UNKNOWN_SERVICE = "UNKNOWN_SERVICE",
+  /**
+   * The tenant's telemetry calls to this provider (provider + model) went over `maxCalls` in its `maxCallsPeriod`
+   * window; reported, never blocked (computed by the control plane on ingest). Since 3.29.0.
+   */
+  PROVIDER_LIMIT_EXCEEDED = "PROVIDER_LIMIT_EXCEEDED",
+  /**
+   * The tenant's telemetry calls to this provider (provider + model) went over `maxCalls` in its `maxCallsPeriod`
+   * window; reported, never blocked (computed by the control plane on ingest). Since 3.29.0.
+   */
+  MODEL_LIMIT_EXCEEDED = "MODEL_LIMIT_EXCEEDED",
 }
 
 /** A content field of {@link TelemetrySpanContent} (and of any `CapturedContent`, since 3.27.0). */

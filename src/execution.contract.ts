@@ -3,6 +3,7 @@ import { Message } from "./messages.contract";
 import { Intent } from "./intent.contract";
 import { ExecutionProcessingReport } from "./processing.contract";
 import { IntentProvider } from "./provider.contract";
+import { DcdrTenantDelegationPurpose } from "./session.contract";
 export {
   ASSET_TYPE_LABELS as EXECUTION_PART_TYPE_LABELS,
   ASSET_TYPE_VALUES as EXECUTION_PART_TYPE_VALUES,
@@ -103,6 +104,16 @@ export interface ExecutionAttemptReport {
 }
 
 /**
+ * The tenant delegation an execution ran under (v3.30.0): see `DCDR_TENANT_DELEGATION_AID_PREFIX`.
+ */
+export interface ExecutionTenantDelegation {
+  /** Delegation id (the session's `id`). */
+  id: string;
+  /** Why the control plane delegated the call. */
+  purpose: DcdrTenantDelegationPurpose;
+}
+
+/**
  * Final execution report returned by the gateway.
  * The backend should persist the relevant fields into AICallLog.
  */
@@ -119,6 +130,17 @@ export interface ExecutionReport {
    * - Internal/bypass executions typically omit this field.
    */
   serviceTokenId?: string;
+  /**
+   * Set when the call was made with a tenant delegation session (v3.30.0): the control plane running the
+   * tenant's own intents for it (AI QC judge, dataset run, intent test).
+   *
+   * Notes
+   * - It is the source tag for logs and billing: a delegated call is the tenant's normal traffic, counted,
+   *   limited and billed like any other call of the tenant, and this says where it came from.
+   * - A delegated call carries no `serviceTokenId`: a delegation is not a stored service token.
+   * - Absent on every other call.
+   */
+  delegation?: ExecutionTenantDelegation;
   workflow?: ExecutionWorkflowContext;
   context?: ExecutionContext;
 

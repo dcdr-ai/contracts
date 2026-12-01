@@ -314,7 +314,7 @@ On the Anthropic routes `error.type` follows Anthropic's error types (`authentic
 | 400 | `ambiguous_model` | Several bound providers or OpenAI-compatible bindings serve this id; use one of the prefixed ids the message lists. |
 | 403 | `upstream_address_forbidden` | The OpenAI-compatible binding's `baseUrl` points at a private, loopback, link-local or metadata address. |
 | 400 | `route_not_supported_for_provider` | The provider does not serve this route (for example `/v1/responses` on Mistral). |
-| 403 | `credential_not_found` | The provider credential bound to the token no longer exists. |
+| 403 | `credential_not_found` | The provider credential bound to the token does not exist in the workspace configuration. |
 | 403 | `subscription_inactive` | Your organization's subscription is not active. |
 | 429 | `tier_quota_exceeded` | Your plan's monthly call quota is used up. `Retry-After` is set. |
 | 429 | `tier_rate_limit_exceeded` | Your plan's hourly or daily call limit is used up. `Retry-After` is set. |
@@ -324,6 +324,7 @@ On the Anthropic routes `error.type` follows Anthropic's error types (`authentic
 | 502 | `gateway_token_check_failed` | The token could not be checked; retry. |
 | 503 | `entitlements_unavailable` | Your organization's plan could not be checked; retry shortly. |
 | 502 | `gateway_credentials_resolve_failed` | The provider credential could not be loaded; retry. |
+| 502 | `tenant_registry_unavailable` | The workspace configuration (where the bound credential lives) could not be loaded; retry. |
 | 502 | `gateway_upstream_failed` | The provider could not be reached, or its response was too large. |
 | 502 | `upstream_address_refused` | The OpenAI-compatible endpoint resolved to an address the gateway does not call when the connection was made. |
 | 502 | `upstream_base_url_invalid` | The OpenAI-compatible binding's `baseUrl` is not a valid `http(s)` URL. |

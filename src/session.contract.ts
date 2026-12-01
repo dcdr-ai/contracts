@@ -116,7 +116,258 @@ export const DCDR_MANAGED_SERVICE_TOKEN_AID = "service";
 export function isDcdrWorkflowRunSessionAid(aid: string | null | undefined): boolean {
   if (typeof aid !== "string") return false;
   if (aid === DCDR_MANAGED_SERVICE_TOKEN_AID) return false;
+  // Never a tenant delegation (v3.30.0): the two session kinds are checked against different answers.
+  if (aid.startsWith(DCDR_TENANT_DELEGATION_AID_PREFIX)) return false;
   return aid.startsWith(DCDR_WORKFLOW_SESSION_AID_PREFIX) && aid.length > DCDR_WORKFLOW_SESSION_AID_PREFIX.length;
+}
+
+// -------------------------------------------------------------------------------------
+// Tenant delegation sessions (v3.30.0)
+// -------------------------------------------------------------------------------------
+
+/**
+ * `aid` prefix of a tenant delegation session (v3.30.0): `delegated_<PURPOSE>`.
+ *
+ * A tenant delegation is a customer-keyring session the control plane mints when **it** has to run a
+ * tenant's own intents for that tenant - an AI QC judge forced onto the tenant's implementation, a dataset
+ * run, an intent test (run, stream, dry run or eval). The call is the tenant's normal traffic: tenant
+ * registry, entitlements, quotas, limits, billing and execution logs all apply. The runtime never looks it
+ * up in the service-token allowlist; it checks it live against the delegation instead (see
+ * {@link TenantDelegationGrantStatusResponse}).
+ */
+export const DCDR_TENANT_DELEGATION_AID_PREFIX = "delegated_";
+
+/** Why the control plane delegates a call to a tenant's intents (v3.30.0). Wire-level: values are stable. */
+export enum DcdrTenantDelegationPurpose {
+  /** The AI QC judge (`AI_OUTPUT_QC_JUDGE`) scores a tenant call with the tenant's own implementation. */
+  AI_QC_JUDGE = "AI_QC_JUDGE",
+  /** A dataset run replays a dataset through a tenant intent. */
+  DATASET_RUN = "DATASET_RUN",
+  /** A tenant intent test from the control plane (run, stream, dry run or eval). */
+  INTENT_TEST = "INTENT_TEST",
+}
+
+/** Execution route a delegation may be allowed to use (v3.30.0), all under `/api/execution/<route>/:intent`. */
+export enum DcdrTenantDelegationRoute {
+  /** `POST /api/execution/run/:intent`. */
+  RUN = "RUN",
+  /** `POST /api/execution/stream/:intent`. */
+  STREAM = "STREAM",
+  /** `POST /api/execution/dry-run/:intent`. */
+  DRY_RUN = "DRY_RUN",
+  /** `POST /api/execution/eval/:intent`. */
+  EVAL = "EVAL",
+}
+
+/**
+ * Error codes a runtime answers a tenant delegation with (v3.30.0), both with HTTP 403.
+ *
+ * A missing `execute:` scope for the intent answers the usual `SESSION_SCOPE_FORBIDDEN`.
+ */
+export enum DcdrTenantDelegationErrorCode {
+  /**
+   * The route is not one a delegation may use - anything but `run`, `stream`, `dry-run` or `eval` with an
+   * intent under `/api/execution` - or (with `reason: ROUTE_NOT_ALLOWED`) not among the delegation's
+   * `allowedRoutes`.
+   */
+  DELEGATION_ROUTE_FORBIDDEN = "DELEGATION_ROUTE_FORBIDDEN",
+  /** The live check refused the delegation; the body carries `reason` ({@link DcdrTenantDelegationRefusalReason}). */
+  DELEGATION_REFUSED = "DELEGATION_REFUSED",
+}
+
+/** Why a runtime refused a tenant delegation (v3.30.0): the `reason` of a 403 body. */
+export enum DcdrTenantDelegationRefusalReason {
+  /** The runtime has no control-plane check wired (demo or `--registry` mode): every delegation is refused. */
+  CHECK_UNAVAILABLE = "CHECK_UNAVAILABLE",
+  /** The check failed, timed out, answered 5xx or an incomplete body. Not cached: the next call asks again. */
+  CHECK_FAILED = "CHECK_FAILED",
+  /** The control plane answered 404 (no such delegation) or 400 (malformed question). */
+  NOT_FOUND = "NOT_FOUND",
+  /** `active` is not `true`: the delegation ended, was revoked or expired. */
+  NOT_ACTIVE = "NOT_ACTIVE",
+  /** `customerId` is not the session's signed `cid`. */
+  CUSTOMER_MISMATCH = "CUSTOMER_MISMATCH",
+  /** `purpose` is not the purpose the session's `aid` names. */
+  PURPOSE_MISMATCH = "PURPOSE_MISMATCH",
+  /** `delegationId` is not the session's `id`. */
+  DELEGATION_MISMATCH = "DELEGATION_MISMATCH",
+  /** `intentAllowed` is not `true` for the intent of the call. */
+  INTENT_NOT_ALLOWED = "INTENT_NOT_ALLOWED",
+  /** The route of the call is not in `allowedRoutes` (answered with `DELEGATION_ROUTE_FORBIDDEN`). */
+  ROUTE_NOT_ALLOWED = "ROUTE_NOT_ALLOWED",
+}
+
+/**
+ * Default control-plane path of the delegation check (v3.30.0); `:delegationId` is replaced by the
+ * URL-encoded delegation id and the intent goes in the `intent` query parameter. The runtime reads an
+ * override from `DCDR_TENANT_DELEGATION_GRANT_PATH`.
+ */
+export const DCDR_TENANT_DELEGATION_GRANT_PATH_TEMPLATE = "/api/dcdr/tenants_delegations/:delegationId/grant";
+
+/**
+ * Answer of the control plane's delegation check (v3.30.0):
+ * `GET /api/dcdr/tenants_delegations/:delegationId/grant?intent=<INTENT>` (200; 404 and 400 refuse).
+ *
+ * The runtime allows a delegated call only when **every** condition holds: `active`, `customerId` equals
+ * the session's signed `cid`, `purpose` equals the purpose of the session's `aid`, `delegationId` equals the
+ * session's `id`, `intentAllowed`, and the call's route is in `allowedRoutes`. The answer is cached for 30 s
+ * per delegation, tenant, purpose, intent and route, so revoking a delegation stops it within that window.
+ */
+export interface TenantDelegationGrantStatusResponse {
+  delegationId: string;
+  /** The tenant the delegation acts for. */
+  customerId: string;
+  purpose: DcdrTenantDelegationPurpose;
+  /** `true` while the delegation stands (not ended, revoked or expired). */
+  active: boolean;
+  /** `true` when the delegation covers the intent asked about. */
+  intentAllowed: boolean;
+  /** Routes the delegation may use; a call on any other route is refused. */
+  allowedRoutes: DcdrTenantDelegationRoute[];
+  /** End of the delegation (ISO-8601), when it has one. */
+  expiresAt: string | null;
+}
+
+/**
+ * Path of the delegation check for one delegation (v3.30.0), from {@link DCDR_TENANT_DELEGATION_GRANT_PATH_TEMPLATE}
+ * or an override template holding `:delegationId`.
+ *
+ * @param delegationId Delegation id (the session's `id`); URL-encoded into the path.
+ * @param template Path template; defaults to {@link DCDR_TENANT_DELEGATION_GRANT_PATH_TEMPLATE}.
+ * @returns The path, without the `intent` query parameter.
+ */
+export function buildDcdrTenantDelegationGrantPath(
+  delegationId: string,
+  template: string = DCDR_TENANT_DELEGATION_GRANT_PATH_TEMPLATE,
+): string {
+  return template.replace(":delegationId", encodeURIComponent(String(delegationId ?? "")));
+}
+
+/**
+ * The delegation purpose a session `aid` names (`delegated_<PURPOSE>`, v3.30.0).
+ *
+ * Exact match only: the prefix followed by one {@link DcdrTenantDelegationPurpose} value, case-sensitive,
+ * nothing before or after. The managed-token marker, workflow run sessions and unknown purposes are `null`.
+ *
+ * @param aid Signed `aid` claim of a verified session.
+ * @returns The purpose, or `null` when the aid is not a tenant delegation.
+ */
+export function parseDcdrTenantDelegationPurpose(aid: string | null | undefined): DcdrTenantDelegationPurpose | null {
+  if (typeof aid !== "string") return null;
+  if (aid === DCDR_MANAGED_SERVICE_TOKEN_AID) return null;
+  if (!aid.startsWith(DCDR_TENANT_DELEGATION_AID_PREFIX)) return null;
+  const purpose = aid.slice(DCDR_TENANT_DELEGATION_AID_PREFIX.length);
+  const known = Object.values(DcdrTenantDelegationPurpose) as string[];
+  return known.includes(purpose) ? (purpose as DcdrTenantDelegationPurpose) : null;
+}
+
+/**
+ * Whether a session `aid` names a tenant delegation (`delegated_<PURPOSE>` with a known purpose, v3.30.0).
+ *
+ * Only the shape of the claim, like {@link isDcdrWorkflowRunSessionAid}, and never `true` for an aid that
+ * one accepts: the caller verifies the signature first and checks the delegation live afterwards.
+ *
+ * @param aid Signed `aid` claim of a verified session.
+ * @returns `true` for the prefix plus a known purpose.
+ */
+export function isDcdrTenantDelegationAid(aid: string | null | undefined): boolean {
+  return parseDcdrTenantDelegationPurpose(aid) !== null;
+}
+
+/** A delegation id: an RFC 4122-shaped UUID (8-4-4-4-12 hex), whatever its version. */
+const DCDR_TENANT_DELEGATION_ID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A tenant id a runtime accepts as a customer `cid` (a UUID matches it too). */
+const DCDR_TENANT_DELEGATION_CID_REGEX = /^[A-Za-z0-9._-]{3,128}$/;
+
+/** What {@link mintDcdrTenantDelegationToken} signs (v3.30.0). Give `intents` or `scopes`, not both. */
+export interface DcdrTenantDelegationMintOptions {
+  /** Delegation id (UUID): the session's `id`, and what the runtime asks the control plane about. */
+  delegationId: string;
+  /** Tenant the delegation acts for; never the internal tenant. */
+  cid: string;
+  purpose: DcdrTenantDelegationPurpose;
+  /** Intents the token may execute; each becomes `execute:<INTENT>`. */
+  intents?: string[];
+  /** Scopes as signed, each `execute:<INTENT>` or `execute:*`. */
+  scopes?: string[];
+  /** Lifetime in milliseconds; must be greater than 0. */
+  ttlMs: number;
+  /** Issue time in unix milliseconds (default `Date.now()`). */
+  nowMs?: number;
+}
+
+/**
+ * Mints a tenant delegation token with a customer keyring (v3.30.0).
+ *
+ * Wraps {@link DcdrSessionToken.signWithKeyring} with the claims a runtime expects: `id` = delegation id,
+ * `aid` = `delegated_<PURPOSE>`, `cid` = the tenant, `scopes` = `execute:<INTENT>` per intent (or
+ * `execute:*`). The control plane presents it as `Authorization: Bearer <token>` with no `x-api-key` and no
+ * `x-session-bypass`, and stores nothing about it in the service-token snapshot.
+ *
+ * @param deps HMAC implementation (Node `crypto`), as for {@link DcdrSessionToken.sign}.
+ * @param keyring The **customer** keyring (`SESSION_KEYRING` on the runtime), never the internal one.
+ * @param options Claims; see {@link DcdrTenantDelegationMintOptions}.
+ * @returns The token. Never log it.
+ * @throws Error `DELEGATION_MINT_INVALID: ...` when an option is unusable (the message names the option,
+ *   never key material), or any error of {@link DcdrSessionToken.signWithKeyring}.
+ */
+export function mintDcdrTenantDelegationToken(
+  deps: HmacDeps,
+  keyring: DcdrSessionKeyring,
+  options: DcdrTenantDelegationMintOptions,
+): string {
+  const fail = (what: string): never => {
+    throw new Error(`DELEGATION_MINT_INVALID: ${what}`);
+  };
+  if (!options || typeof options !== "object") fail("options are required");
+
+  const delegationId = typeof options.delegationId === "string" ? options.delegationId : "";
+  if (!DCDR_TENANT_DELEGATION_ID_REGEX.test(delegationId)) fail("delegationId must be a UUID");
+
+  const cid = typeof options.cid === "string" ? options.cid : "";
+  if (!DCDR_TENANT_DELEGATION_CID_REGEX.test(cid)) fail("cid must match [A-Za-z0-9._-]{3,128}");
+  if (cid.toLowerCase() === DCDR_INTERNAL_TENANT_CID) fail("cid cannot be the internal tenant");
+
+  if (!(Object.values(DcdrTenantDelegationPurpose) as string[]).includes(options.purpose)) fail("purpose is not a known purpose");
+
+  const ttlMs = options.ttlMs;
+  if (typeof ttlMs !== "number" || !Number.isFinite(ttlMs) || ttlMs <= 0) fail("ttlMs must be a number greater than 0");
+
+  const hasIntents = options.intents !== undefined;
+  const hasScopes = options.scopes !== undefined;
+  if (hasIntents === hasScopes) fail("give exactly one of intents or scopes");
+
+  let scopes: string[] = [];
+  if (hasIntents) {
+    if (!Array.isArray(options.intents) || options.intents.length === 0) fail("intents must be a non-empty array");
+    scopes = (options.intents as string[]).map((intent) => {
+      if (typeof intent !== "string" || !/^[^\s*]+$/.test(intent)) fail("each intent must be a non-empty name without spaces or '*'");
+      return `execute:${intent}`;
+    });
+  } else {
+    if (!Array.isArray(options.scopes) || options.scopes.length === 0) fail("scopes must be a non-empty array");
+    scopes = (options.scopes as string[]).map((scope) => {
+      if (typeof scope !== "string" || !/^execute:[^\s]+$/.test(scope)) fail("each scope must be execute:<INTENT> or execute:*");
+      return scope;
+    });
+  }
+
+  const nowMs = options.nowMs ?? Date.now();
+  if (typeof nowMs !== "number" || !Number.isFinite(nowMs)) fail("nowMs must be a finite number");
+
+  return DcdrSessionToken.signWithKeyring(
+    deps,
+    {
+      id: delegationId,
+      aid: `${DCDR_TENANT_DELEGATION_AID_PREFIX}${options.purpose}`,
+      cid,
+      iat: nowMs,
+      exp: nowMs + ttlMs,
+      scopes: Array.from(new Set(scopes)),
+    },
+    keyring,
+  );
 }
 
 /** Raw JSON shape of a keyring before validation. */

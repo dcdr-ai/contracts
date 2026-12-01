@@ -31,10 +31,10 @@ const GEMINI_PRICING_EXPECTATIONS: GeminiPricingExpectation[] = [
   // Re-verified 2026-10-27: promotional 1.00/5.00 through 2026-12-31 (2.00/10.00 is the 2027 rate).
   { modelId: "gemini-robotics-er-2-preview", input: 1.0, output: 5.0 },
   { modelId: "gemini-robotics-er-2-streaming-preview", input: 1.0, output: 5.0 },
-  // Discovered 2026-10-27; promotional rate through 2026-11-30.
-  { modelId: "gemini-4-argon", input: 2.0, output: 10.0 },
-  // Discovered 2026-11-11; same promotional rate and date as gemini-4-argon.
-  { modelId: "gemini-4-carbon", input: 2.0, output: 10.0 },
+  // Discovered 2026-10-27; 2.00/10.00 through 2026-11-30, 4.00/20.00 from 2026-12-01 (verified 2026-11-30).
+  { modelId: "gemini-4-argon", input: 4.0, output: 20.0 },
+  // Discovered 2026-11-11; same rates and dates as gemini-4-argon.
+  { modelId: "gemini-4-carbon", input: 4.0, output: 20.0 },
   { modelId: "gemini-omni-1.2-flash", input: 1.5, output: 9.0 },
   // Image-generation families: text-side rates only.
   { modelId: "gemini-3.1-flash-image", input: 0.5, output: 3.0 },
@@ -196,6 +196,15 @@ describe("Gemini catalog drift pass (2026-11-11)", () => {
       ProviderModelRegistry.getTokenPricing(IntentProvider.GEMINI, "gemini-3.1-pro-preview-customtools")
         ?.cachedInput,
     ).toBe(0.2);
+  });
+
+  it("carries the 2026-12-01 rate for gemini-4-carbon and gemini-4-argon, cached input included", () => {
+    for (const modelId of ["gemini-4-carbon", "gemini-4-argon"]) {
+      const tokens = ProviderModelRegistry.getTokenPricing(IntentProvider.GEMINI, modelId);
+      expect(tokens?.input).toBe(4.0);
+      expect(tokens?.cachedInput).toBe(0.2);
+      expect(tokens?.outputUsd).toBe(20.0);
+    }
   });
 
   it("cites the current Google pricing URL", () => {

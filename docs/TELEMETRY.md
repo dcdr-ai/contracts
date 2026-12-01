@@ -164,6 +164,11 @@ the app reported. Resource attributes are reduced to an allow-list (`service.*`,
 process command lines and user names from SDK resource detectors never leave the runtime; only their names are
 kept.
 
+Each span is also checked against your workspace's model policy, and what does not fit is recorded as a finding:
+a provider or model your workspace does not allow, a retired model, and (since contracts 3.29.0) calls that went
+over a Provider Limit (`maxCalls` in its period) for that provider or model. Telemetry only reports these; it
+never blocks the call.
+
 ### Log records
 
 Some instrumentations put prompt and completion content in OTLP **log records** rather than on the span

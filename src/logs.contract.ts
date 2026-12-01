@@ -1,6 +1,6 @@
 import { CapturedContent, CapturedContentWithheldReason } from "./captured-content.contract";
 import { ExecutionError } from "./errors.contract";
-import { ExecutionReport, ExecutionStatus } from "./execution.contract";
+import { ExecutionReport, ExecutionStatus, ExecutionTenantDelegation } from "./execution.contract";
 import { Message } from "./messages.contract";
 import { IntentProvider } from "./provider.contract";
 import {
@@ -178,6 +178,14 @@ export interface GatewayExecutionLogDetails {
  */
 export interface ExecutionLogEvent extends Partial<ExecutionReport> {
   executionMode?: ExecutionLogMode;
+  /**
+   * The tenant delegation the call ran under (v3.30.0), copied from `ExecutionReport.delegation`.
+   *
+   * The source tag for logs and billing: a delegated call is the tenant's normal traffic (counted, limited
+   * and billed as such) with no `serviceTokenId`. A runtime always logs delegated calls; the internal
+   * logging bypass never applies to them. Absent on every other call.
+   */
+  delegation?: ExecutionTenantDelegation;
   status: ExecutionStatus;
   input?: Message[];
   output?: unknown;
