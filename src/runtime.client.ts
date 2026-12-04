@@ -572,9 +572,9 @@ export interface DcdrRuntimeClientConfig {
   /**
    * Customer-mode auth: backend-issued DcdrSessionToken.
    *
-   * A control plane running a tenant's intents for it (AI QC judge, dataset runs, intent tests) passes a
-   * tenant delegation token here (`mintDcdrTenantDelegationToken`, v3.30.0) and no `apiToken` or
-   * `sessionBypassToken`: the call is then the tenant's own traffic.
+   * A control plane running a tenant's intents for it (AI QC judge, dataset runs, intent tests, the
+   * regulatory classifier) passes a tenant delegation token here (`mintDcdrTenantDelegationToken`, v3.30.0)
+   * and no `apiToken` or `sessionBypassToken`: the call is then the tenant's own traffic.
    */
   bearerToken?: string;
 

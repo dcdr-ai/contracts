@@ -132,7 +132,7 @@ export interface ExecutionReport {
   serviceTokenId?: string;
   /**
    * Set when the call was made with a tenant delegation session (v3.30.0): the control plane running the
-   * tenant's own intents for it (AI QC judge, dataset run, intent test).
+   * tenant's own intents for it (AI QC judge, dataset run, intent test, regulatory classifier).
    *
    * Notes
    * - It is the source tag for logs and billing: a delegated call is the tenant's normal traffic, counted,

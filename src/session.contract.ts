@@ -130,7 +130,7 @@ export function isDcdrWorkflowRunSessionAid(aid: string | null | undefined): boo
  *
  * A tenant delegation is a customer-keyring session the control plane mints when **it** has to run a
  * tenant's own intents for that tenant - an AI QC judge forced onto the tenant's implementation, a dataset
- * run, an intent test (run, stream, dry run or eval). The call is the tenant's normal traffic: tenant
+ * run, an intent test (run, stream, dry run or eval), the regulatory classifier (v3.31.0). The call is the tenant's normal traffic: tenant
  * registry, entitlements, quotas, limits, billing and execution logs all apply. The runtime never looks it
  * up in the service-token allowlist; it checks it live against the delegation instead (see
  * {@link TenantDelegationGrantStatusResponse}).
@@ -145,6 +145,12 @@ export enum DcdrTenantDelegationPurpose {
   DATASET_RUN = "DATASET_RUN",
   /** A tenant intent test from the control plane (run, stream, dry run or eval). */
   INTENT_TEST = "INTENT_TEST",
+  /**
+   * The regulatory classifier (v3.31.0) runs the tenant's copy of `AI_REGULATORY_CLASSIFIER`: one intent per
+   * delegation, `RUN` only (enforced by the grant's `allowedRoutes`), same grant flow and lifetime as
+   * {@link DcdrTenantDelegationPurpose.AI_QC_JUDGE}.
+   */
+  REGULATORY_CLASSIFIER = "REGULATORY_CLASSIFIER",
 }
 
 /** Execution route a delegation may be allowed to use (v3.30.0), all under `/api/execution/<route>/:intent`. */

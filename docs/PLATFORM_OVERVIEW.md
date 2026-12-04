@@ -75,7 +75,7 @@ In Cloud:
 - You don’t run Docker.
 - You call a managed runtime endpoint using `Authorization: Bearer <token>`: a `DcdrSessionToken`, or a managed service token whose scopes say what it may do (`execute:*`, `assets:*`, `workflows:*`, `knowledge:*`, `gateway`, `traces:write`, or `*` for Full Access).
 - Workflows and knowledge are called on the control plane (`https://dcdr.ai`) with the same kind of service token; `DcdrClient` covers both origins.
-- Work the platform runs on your intents for you - AI QC judging with your implementation, dataset runs, intent tests from the UI - reaches the runtime as **your** traffic, under a short-lived tenant delegation (3.30.0) rather than internal credentials: it uses your registry and implementations, counts toward your plan's quotas and limits, and is logged with its source (`ExecutionReport.delegation`).
+- Work the platform runs on your intents for you - AI QC judging with your implementation, dataset runs, intent tests from the UI, regulatory classification (3.31.0) - reaches the runtime as **your** traffic, under a short-lived tenant delegation (3.30.0) rather than internal credentials: it uses your registry and implementations, counts toward your plan's quotas and limits, and is logged with its source (`ExecutionReport.delegation`).
 
 Typical flow:
 

@@ -4,6 +4,19 @@ This changelog is automatically generated from the runtime release process.
 Entries show the changes introduced in each published build.
 Labels indicate the affected area: <kbd>RUNTIME</kbd> or <kbd>CONTRACTS</kbd>.
 
+## [20261204.1] — 13:18UTC
+
+<!--
+sourceCommit: 63168032804db2f1ba7cc0f7274152a76e21a1aa
+queuedAtUtc: 
+previousMirroredBuild: 20261201.1 (2026-12-01)
+contractsSubmodule: 746c83b86eb1..a53cc9c4fc1a
+-->
+
+### Added
+- <kbd>CONTRACTS</kbd> **`@dcdr/contracts` 3.31.0 - regulatory classifier delegation purpose.** Tenant delegations gain the purpose `REGULATORY_CLASSIFIER` (`DcdrTenantDelegationPurpose`), so the platform's regulatory classifier can run a workspace's own copy of the classifier intent as that workspace's traffic, with the same grant flow as AI quality judging. Additive.
+- <kbd>RUNTIME</kbd> **The runtime accepts the `REGULATORY_CLASSIFIER` delegation purpose.** Regulatory classification started from DCDR runs a workspace's own classifier intent under a tenant delegation, limited to the routes the delegation allows (run only). The OpenAPI document lists the new purpose on `ExecutionReport.delegation`.
+
 ## [20261201.1] — 11:40UTC
 
 <!--

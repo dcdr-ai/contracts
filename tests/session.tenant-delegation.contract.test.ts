@@ -64,7 +64,7 @@ describe("session.contract tenant delegation sessions (v3.30.0)", () => {
   it("pins the wire-level values both sides compare against", () => {
     expect(DCDR_TENANT_DELEGATION_AID_PREFIX).toBe("delegated_");
     expect(DCDR_TENANT_DELEGATION_GRANT_PATH_TEMPLATE).toBe("/api/dcdr/tenants_delegations/:delegationId/grant");
-    expect(Object.values(DcdrTenantDelegationPurpose)).toEqual(["AI_QC_JUDGE", "DATASET_RUN", "INTENT_TEST"]);
+    expect(Object.values(DcdrTenantDelegationPurpose)).toEqual(["AI_QC_JUDGE", "DATASET_RUN", "INTENT_TEST", "REGULATORY_CLASSIFIER"]);
     expect(Object.values(DcdrTenantDelegationRoute)).toEqual(["RUN", "STREAM", "DRY_RUN", "EVAL"]);
     expect(Object.values(DcdrTenantDelegationErrorCode)).toEqual(["DELEGATION_ROUTE_FORBIDDEN", "DELEGATION_REFUSED"]);
     expect(Object.values(DcdrTenantDelegationRefusalReason)).toEqual([
@@ -87,6 +87,17 @@ describe("session.contract tenant delegation sessions (v3.30.0)", () => {
       expect(parseDcdrTenantDelegationPurpose(`delegated_${purpose}`)).toBe(purpose);
     }
     for (const aid of ["delegated_", "delegated_ai_qc_judge", "delegated_UNKNOWN", " delegated_AI_QC_JUDGE", "delegated_AI_QC_JUDGE ", "Delegated_AI_QC_JUDGE", "xdelegated_DATASET_RUN", "", null, undefined]) {
+      expect(isDcdrTenantDelegationAid(aid)).toBe(false);
+      expect(parseDcdrTenantDelegationPurpose(aid)).toBeNull();
+    }
+  });
+
+  it("recognises the regulatory classifier purpose (v3.31.0), exactly", () => {
+    expect(DcdrTenantDelegationPurpose.REGULATORY_CLASSIFIER).toBe("REGULATORY_CLASSIFIER");
+    expect(isDcdrTenantDelegationAid("delegated_REGULATORY_CLASSIFIER")).toBe(true);
+    expect(parseDcdrTenantDelegationPurpose("delegated_REGULATORY_CLASSIFIER")).toBe(DcdrTenantDelegationPurpose.REGULATORY_CLASSIFIER);
+    expect(isDcdrWorkflowRunSessionAid("delegated_REGULATORY_CLASSIFIER")).toBe(false);
+    for (const aid of ["delegated_regulatory_classifier", "delegated_REGULATORY_CLASSIFIER ", "delegated_REGULATORY", "REGULATORY_CLASSIFIER"]) {
       expect(isDcdrTenantDelegationAid(aid)).toBe(false);
       expect(parseDcdrTenantDelegationPurpose(aid)).toBeNull();
     }
@@ -131,6 +142,19 @@ describe("session.contract tenant delegation sessions (v3.30.0)", () => {
     const payload = DcdrSessionToken.verifyWithKeyring(deps, token, keyring);
     expect(payload.scopes).toEqual(["execute:*"]);
     expect(payload.aid).toBe("delegated_DATASET_RUN");
+  });
+
+  it("mints a regulatory classifier delegation for one intent (v3.31.0)", () => {
+    const keyring = testKeyring();
+    const token = mintDcdrTenantDelegationToken(
+      deps,
+      keyring,
+      mintOptions({ intents: ["AI_REGULATORY_CLASSIFIER"], purpose: DcdrTenantDelegationPurpose.REGULATORY_CLASSIFIER }),
+    );
+    const payload = DcdrSessionToken.verifyWithKeyring(deps, token, keyring);
+    expect(payload.aid).toBe("delegated_REGULATORY_CLASSIFIER");
+    expect(payload.scopes).toEqual(["execute:AI_REGULATORY_CLASSIFIER"]);
+    expect(parseDcdrTenantDelegationPurpose(payload.aid)).toBe(DcdrTenantDelegationPurpose.REGULATORY_CLASSIFIER);
   });
 
   it.each<[string, Partial<DcdrTenantDelegationMintOptions>]>([
